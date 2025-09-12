@@ -12,7 +12,7 @@ import uuid
 from datetime import datetime, timezone, timedelta
 from jose import JWTError, jwt
 from passlib.context import CryptContext
-import PyPDF2
+import pdfplumber
 import io
 from emergentintegrations.llm.chat import LlmChat, UserMessage
 
@@ -130,13 +130,15 @@ async def get_current_user(access_token: str = Cookie(None)):
 
 def extract_text_from_pdf(file_content: bytes) -> List[str]:
     """Extract text from PDF and return list of pages"""
-    pdf_reader = PyPDF2.PdfReader(io.BytesIO(file_content))
     pages = []
     
-    for page_num in range(len(pdf_reader.pages)):
-        page = pdf_reader.pages[page_num]
-        text = page.extract_text()
-        pages.append(text.strip())
+    with pdfplumber.open(io.BytesIO(file_content)) as pdf:
+        for page in pdf.pages:
+            text = page.extract_text()
+            if text:
+                pages.append(text.strip())
+            else:
+                pages.append("")
     
     return pages
 
